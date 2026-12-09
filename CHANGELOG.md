@@ -2,7 +2,7 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/); semantic versioning.
 
-## [Unreleased]
+## [0.1.2] — 2026-12-09
 
 ### Added
 - `catastro rename <old> <new>`: a resource (`type:name`) or a domain (a bare name) changes its
