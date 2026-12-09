@@ -1,0 +1,6 @@
+#!/bin/sh
+# catastro - the plugin's bin/ is on the PATH of Claude Code's Bash tool, so agents run `catastro`
+# by name. From a terminal, link scripts/catastro.py instead (see the README): this wrapper finds
+# the scripts next to itself, and a link to it would look for them next to the link.
+here=$(cd "$(dirname "$0")" && pwd -P)
+exec python3 -I "$here/../scripts/catastro.py" "$@"

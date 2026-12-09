@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # The standard library only: the oldest supported Python and the newest, on Linux and macOS.
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ['3.9', '3.13']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: tests
+        run: python3 -I -m unittest discover -s tests -v
+      - name: manifest and hooks are valid JSON
+        run: |
+          python3 -c 'import json; json.load(open(".claude-plugin/plugin.json")); json.load(open("hooks/hooks.json"))'
+      - name: bin/catastro runs
+        run: ./bin/catastro -h > /dev/null
+
+  # Nothing internal to Kyros, in the tree or in the history (kyros-software/.github, publication-check).
+  publication:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: kyros-software/.github/publication-check@main
+        with:
+          history: "true"
+          private-patterns: ${{ secrets.PUBLICATION_CHECK_PRIVATE_PATTERNS }}

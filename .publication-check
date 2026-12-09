@@ -1,0 +1,5 @@
+# catastro's own item ids look like tracker references (T001). Examples use only T001 to T009 and
+# T999, so any other id still fires.
+ignore-line (^|[^0-9A-Za-z])T(00[0-9]|999)([^0-9]|$)
+# The test that checks catastro hides secrets needs a (fake) private key in its input.
+ignore-line BEGIN OPENSSH PRIVATE KEY-----\\nxxx
