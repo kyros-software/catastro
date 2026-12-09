@@ -283,6 +283,17 @@ class TestCount(unittest.TestCase):
         self.assertEqual(lib.count(1, "active item"), "1 active item")
 
 
+class TestHistoryInit(Base):
+    def test_on_a_store_that_does_not_exist_yet(self):
+        """`catastro history init` is the first command of a fresh install: the store is not there."""
+        import shutil
+        shutil.rmtree(lib.STORE)
+        self.assertEqual(lib.history_init(), "history created")
+        self.assertTrue((lib.STORE / ".git").is_dir())
+        self.assertTrue(lib.ITEMS.is_dir())
+        self.assertEqual(lib.history_init(), "history already existed")
+
+
 class TestPaths(unittest.TestCase):
     """The default paths do not depend on whoever wrote the code. Each case is
     computed in a separate process, because catastro_lib fixes them on import."""

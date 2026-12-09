@@ -109,6 +109,7 @@ def history_init() -> str:
     """git init of the store with local identity and signing; index.json left out (it is derived)."""
     if (STORE / ".git").is_dir():
         return "history already existed"
+    ensure_dirs()                       # the first command of a fresh install: the store is not there yet
     _git("init", "-q", check=True)
     for k, v in (("user.name", "catastro"), ("user.email", "catastro@localhost"),
                  ("commit.gpgsign", "false"), ("core.hooksPath", "/dev/null")):

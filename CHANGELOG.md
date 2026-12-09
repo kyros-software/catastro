@@ -4,6 +4,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); semantic versio
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-09
+
+### Fixed
+- `catastro history init` failed on a fresh install, when the store folder did not exist yet. It
+  creates it now.
+
 ## [0.1.0] — 2026-12-09
 
 ### Added

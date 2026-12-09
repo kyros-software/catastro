@@ -1,6 +1,6 @@
 {
   "name": "catastro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "description": "A work registry for agents and people: what is open, in progress or blocked, on which resource (repo, host, service, secret), who has the ball, and an append-only journal of what was done. Plain markdown files, its own git history, and a guard so the store is not edited by hand.",
   "author": { "name": "Kyros Software", "url": "https://github.com/kyros-software" },
