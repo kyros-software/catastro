@@ -68,7 +68,8 @@ and what has stalled. `catastro -h` lists every command.
   item, not an item of its own.
 - **Resource**: a card for a repo, host, service or secret: what it is, how it is reached, how it
   relates to the others. Items are anchored to resources, and the graph (`catastro map`) comes from
-  the cards.
+  the cards. `catastro rename` gives a resource a new id, and its card, journal, anchors and
+  relations follow it; the old id stays in the card as `formerly`.
 - **The ball**: the `owner` is always a person; `waiting_on` says whom the item waits on now, a
   person (`ana`) or their agent (`claude@ana`). `circle` separates teams: `local` is built in, and an
   installation declares the rest in the store's `circles` file.

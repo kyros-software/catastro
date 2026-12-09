@@ -229,9 +229,12 @@ def _cli() -> None:
                 sys.exit(1)
             # the anchor has to be a resource with a card
             import catastro
+            import rename
             bad_anchors = [a for a in lib.opt_list(args, "--anchor") if not catastro.resource_exists(a)]
             if bad_anchors:
-                print(f"error: anchor without a card: {', '.join(bad_anchors)} (catastro resource new <id> --label \"...\")")
+                moved = rename.formerly()
+                shown = [x + (f" (renamed to {moved[x]})" if x in moved else "") for x in bad_anchors]
+                print(f"error: anchor without a card: {', '.join(shown)} (catastro resource new <id> --label \"...\")")
                 sys.exit(1)
             m = create(
                 kind=lib.opt(args, "--kind") or "task",
@@ -256,6 +259,12 @@ def _cli() -> None:
                 print(f"error: invalid state: {', '.join(bad)} (valid: {', '.join(lib.STATES)}, active)")
                 sys.exit(1)
             fa = lib.opt_list(args, "--anchor")     # several, comma-separated: those of any of them
+            if fa:                                # an old id finds nothing: say where it went, not just «0 items»
+                import rename
+                for x in fa:
+                    to = None if (lib.WIKI / (x.replace(":", "_").replace("/", "_") + ".md")).exists() else rename.renamed_to(x)
+                    if to:
+                        print(f"warning: {x} was renamed to {to}", file=sys.stderr)
             fd = lib.opt(args, "--domain")
             rows = load_all()
             if fs:

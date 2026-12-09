@@ -4,6 +4,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); semantic versio
 
 ## [Unreleased]
 
+### Added
+- `catastro rename <old> <new>`: a resource (`type:name`) or a domain (a bare name) changes its
+  name. For a resource, the card and its journal move, the anchors of every item and the relations
+  of every other card follow, and the card keeps the old id in `formerly`: `show`, `note`, `new`,
+  `relate` and `list --anchor` on the old id say where it went, and a session in a folder that still
+  has the old name finds the resource. The journal is not rewritten and items keep their `updated`.
+  `--dry-run` shows what would change; `--label` renames the card's label too; `--retitle` changes
+  the old name in the titles of the items it touched, keeping its case, each with its journal entry.
+
 ## [0.1.1] — 2026-12-09
 
 ### Fixed

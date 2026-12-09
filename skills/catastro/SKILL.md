@@ -74,6 +74,11 @@ catastro resource relate host:a hosts service:x --note "in docker"
 - Curating records up to which journal entry the card covers; `catastro resource <id>` says
   how many entries came after (card behind).
 - The relations you add are **declared**. Do not declare resources "just in case": the graph models what exists.
+- A resource or a domain that changes its name: `catastro rename repo:old repo:new [--label "..."]`
+  (or `catastro rename old new` for a domain), with `--dry-run` first. The card, its journal, the
+  anchors and the relations follow; the old id stays in the card's `formerly`, so a folder with the
+  old name still finds it. Entries are not rewritten; titles only with `--retitle` (the old name becomes
+  the new one, same case). Without it the command lists the titles that still carry the old name.
 
 ## Auditing a resource
 

@@ -26,6 +26,13 @@ catastro - the work registry.
   catastro resource relate <a> <type> <b> [--note N]       types: uses contains hosts reads documents
                                                            authenticates unlocks routes-via backs-up
   catastro map [--mermaid]                                 the graph, derived from the cards
+  catastro rename <type:old> <type:new> [--label L] [--retitle] [--dry-run]
+                                                           a resource: card, journal, anchors and
+                                                           relations follow; the old id stays in
+                                                           `formerly` (a folder with the old name still
+                                                           finds it); entries are not rewritten, titles
+                                                           only with --retitle (same case)
+  catastro rename <old> <new> [--retitle] [--dry-run]      a domain: the `domain` field of its items
 
 Item or entry? An item is what crosses sessions (stays pending, waits on someone). What starts and
 ends within one session is an entry: `catastro note <parent item or resource>`. The store is not
@@ -98,6 +105,13 @@ def resource_exists(rid: str) -> bool:
     """A resource exists when it has a card."""
     card = lib.WIKI / (rid.replace(":", "_").replace("/", "_") + ".md")
     return card.exists()
+
+
+def _missing(rid: str) -> str:
+    """«resource X does not exist», and where it went if it was renamed."""
+    import rename
+    to = rename.renamed_to(rid)
+    return f"resource {rid} does not exist" + (f" (renamed to {to})" if to else "")
 
 
 def entries(target: str) -> list[tuple[int, str]]:
@@ -180,7 +194,7 @@ def note(target: str, text: str, next_step: str | None = None, source: str | Non
         if next_step is not None:
             raise ValueError("--next belongs to an item, not a resource")
         if not resource_exists(target):
-            raise KeyError(f"resource {target} does not exist (no card)")
+            raise KeyError(_missing(target) + " (no card)")
     else:
         item = store.load(target)
         if item is None:
@@ -238,7 +252,7 @@ def show(target: str, last: int = LAST_ENTRIES, full: bool = False) -> str:
     out = []
     if is_resource(target):
         if not resource_exists(target):
-            raise KeyError(f"resource {target} does not exist")
+            raise KeyError(_missing(target))
         card = lib.WIKI / (target.replace(":", "_").replace("/", "_") + ".md")
         meta, body = lib.parse_frontmatter(card.read_text(encoding="utf-8"))
         res_entries = entries(target)
@@ -282,7 +296,7 @@ def show(target: str, last: int = LAST_ENTRIES, full: bool = False) -> str:
 
 RELATION_TYPES = ("authenticates", "unlocks", "contains", "reads", "uses", "documents", "routes-via",
                   "backs-up", "hosts")
-CARD_ORDER = ["node", "type", "label", "updated", "covered_until", "relations"]
+CARD_ORDER = ["node", "type", "label", "updated", "covered_until", "relations", "formerly"]
 
 
 def card_path(rid: str):
@@ -338,7 +352,7 @@ def resource_relate(a: str, rtype: str, b: str, rel_note: str = "") -> bool:
     if rtype not in RELATION_TYPES:
         raise ValueError(f"invalid relation type: {rtype} (valid: {', '.join(RELATION_TYPES)})")
     if not resource_exists(b):
-        raise KeyError(f"resource {b} does not exist")
+        raise KeyError(_missing(b))
     meta, body = _read_card(a)
     rels = list(meta.get("relations") or [])
     if any(r.split(" · ", 1)[0] == f"{rtype}>{b}" for r in rels):
@@ -405,13 +419,22 @@ def resolve_scope(cwd: str) -> tuple[str, str] | None:
     items = store.load_all()
     if top:
         rid = "repo:" + os.path.basename(top)
+        if not resource_exists(rid):        # a folder that still has the name the repo had
+            import rename
+            rid = rename.renamed_to(rid) or rid
         if resource_exists(rid) or any(rid in (m.get("anchor") or []) for m in items):
             return ("anchor", rid)
     domains = {m.get("domain") for m in items if m.get("domain")}
     d = os.path.realpath(cwd)
+    moved = None
     while d not in ("/", os.path.expanduser("~"), os.path.dirname(os.path.expanduser("~"))):
         if os.path.basename(d) in domains:
             return ("domain", os.path.basename(d))
+        if moved is None:
+            import rename
+            moved = rename.formerly() if top else {}
+        if "repo:" + os.path.basename(d) in moved:   # a folder with a repo's old name (a worktree under it)
+            return ("anchor", moved["repo:" + os.path.basename(d)])
         d = os.path.dirname(d)
     return None
 
@@ -540,6 +563,33 @@ def _cli() -> None:
                 sys.stdout.write(show(sub, full=lib.has_flag(args, "--full")))
             else:
                 raise ValueError("usage: catastro resource <id> | new <id> --label L | curate <id> - | relate <a> <type> <b>")
+        except (ValueError, KeyError) as e:
+            print(f"error: {e.args[0] if e.args else e}", file=sys.stderr)
+            sys.exit(1)
+        return
+    if cmd == "rename":
+        # resource (type:name) or domain (bare name), decided by the shape of the argument
+        try:
+            import rename
+            pos = [a for a in args[1:] if not a.startswith("--") and a != lib.opt(args, "--label")]
+            if len(pos) != 2:
+                raise ValueError("usage: catastro rename <old> <new> [--label L] [--retitle] [--dry-run]")
+            old, new = pos
+            dry = lib.has_flag(args, "--dry-run")
+            if is_resource(old) != is_resource(new):
+                raise ValueError("a resource is renamed to a resource (type:name), a domain to a domain")
+            if not dry:
+                lib.commit_outside_changes()
+            if is_resource(old):
+                p = rename.resource(old, new, label=lib.opt(args, "--label"), dry_run=dry,
+                                    titles=lib.has_flag(args, "--retitle"))
+            else:
+                if lib.opt(args, "--label"):
+                    raise ValueError("--label belongs to a resource, not a domain")
+                p = rename.domain(old, new, dry_run=dry, titles=lib.has_flag(args, "--retitle"))
+            sys.stdout.write(rename.text(p, dry))
+            if not dry:
+                lib.history(f"rename {old} -> {new}")
         except (ValueError, KeyError) as e:
             print(f"error: {e.args[0] if e.args else e}", file=sys.stderr)
             sys.exit(1)
